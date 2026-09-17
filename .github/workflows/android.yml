@@ -84,6 +84,20 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # SÓLO `platform-tools`, y no por gusto.
+          #
+          # La acción instala por defecto «tools platform-tools», y Google retiró
+          # `tools` del índice del SDK el 14 de septiembre de 2026. Desde ese día
+          # la acción aborta en los primeros quince segundos —«Failed to find
+          # package 'tools'»— y con ella TODA compilación de app, la de Xeven y
+          # la de cualquier cliente. No es un fallo nuestro y no avisa: la última
+          # compilación buena fue del 26 de agosto y nadie volvió a compilar
+          # hasta hoy, así que llevaba dos días rota sin que se notara.
+          #
+          # La plataforma y las build-tools no hacen falta aquí: el plugin de
+          # Android se las baja solas al compilar.
+          packages: platform-tools
 
       # Cache Gradle deps + node_modules so builds after the first are ~4 min, not ~15.
       - name: Cache Gradle + npm
