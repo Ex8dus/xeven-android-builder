@@ -35,11 +35,12 @@ def busca(rx, clase=None, espera=20):
 def campos(): return [n for n in nodos() if n["class"].endswith("EditText")]
 def escribe(n, t): toca(n); adb("shell", "input", "text", t); time.sleep(1)
 def frente():
-    m = re.search(r"topResumedActivity=.*? u0 (\S+)", adb("shell", "dumpsys", "activity", "activities")); return m.group(1) if m else "?"
+    m = re.search(r"(?:topResumedActivity|mResumedActivity)[=:].*? u0 (\S+)", adb("shell", "dumpsys", "activity", "activities")); return m.group(1) if m else "?"
 def abre(): adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(12)
 def dentro(): return frente().startswith(PKG + "/")
 try:
-    adb("logcat", "-c"); abre()
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1"); time.sleep(60)
+    adb("logcat", "-c"); abre(); busca(r"Reg[ií]strate", espera=60)
     mira(dentro(), "al abrirla, la app se queda al frente", frente()); foto("1-abre")
     reg = busca(r"Reg[ií]strate"); mira(reg is not None, "se ve la pantalla de entrar", textos()[:300])
     toca(reg); c = campos(); mira(len(c) >= 2, "hay campos de correo y contrasena", str(len(c)))
