@@ -1,1 +1,1 @@
-vieja com.xeven.gastosdd7029 https://github.com/Ex8dus/xeven-android-builder/releases/download/build-798a61a3-5b2a-4e8f-b1e1-88a0ec2dafd4/app-release-signed.apk
+nueva com.xeven.gastosdd7029 https://github.com/Ex8dus/xeven-android-builder/releases/download/build-ec9bcd7f-b204-4954-bc0f-5cae4c0dbfd4/app-release-signed.apk
