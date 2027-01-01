@@ -61,7 +61,7 @@ try:
     adb("shell", "input", "keyevent", "66")
     ag = busca(r"Agregar gasto", espera=30); mira(ag is not None, "se registro y entro", textos()[:300]); foto("3-dentro")
     def proceso(): return adb("shell", "pidof", PKG).strip()
-    cosas = [("Harina", "150.50", "tecla"), ("Azucar", "20.25", "boton"), ("Sal", "9.75", "tecla"), ("Leche", "30", "boton")]
+    cosas = [("Harina", "150.50", "tecla"), ("Azucar", "20.25", "atras"), ("Sal", "9.75", "tecla"), ("Leche", "30", "desliza")]
     for i, (que, cuanto, como) in enumerate(cosas):
         antes = proceso()
         toca(quieto(r"^\+ Agregar gasto")); c = campos(); escribe(c[0], que)
@@ -69,9 +69,10 @@ try:
         escribe(monto, cuanto); foto(f"4-formulario-{i}")
         if como == "tecla": adb("shell", "input", "keyevent", "66")
         else:
-            adb("shell", "input", "keyevent", "111"); time.sleep(1.5)
-            g = quieto(r"^Agregar gasto$", "Button", 6)
-            if g is None: adb("shell", "input", "swipe", "500", "1200", "500", "600"); g = quieto(r"^Agregar gasto$", "Button", 6)
+            if como == "atras": adb("shell", "input", "keyevent", "4")
+            else: adb("shell", "input", "swipe", "540", "1150", "540", "450", "400")
+            time.sleep(2); g = quieto(r"^Agregar gasto$", "Button", 6); foto(f"4b-antes-de-tocar-{i}")
+            print("   teclado abierto:", "mInputShown=true" in adb("shell", "dumpsys", "input_method"), "| boton en", g and g["bounds"], flush=True)
             toca(g)
         time.sleep(5)
         # La foto y el proceso ANTES de leer la pantalla: leerla es cosa de la prueba, no de una persona.
