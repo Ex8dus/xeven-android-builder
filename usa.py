@@ -17,8 +17,12 @@ def nodos():
     for _ in range(4):
         adb("shell", "uiautomator", "dump", "/sdcard/v.xml")
         t = adb("shell", "cat", "/sdcard/v.xml")
-        try: return [n.attrib for n in ET.fromstring(t[t.index("<?xml"):]).iter("node")]
-        except Exception: time.sleep(2)
+        try: ns = [n.attrib for n in ET.fromstring(t[t.index("<?xml"):]).iter("node")]
+        except Exception: time.sleep(2); continue
+        # El telefono virtual se ahoga al arrancar y Android pregunta si esperar: no es la app.
+        w = next((n for n in ns if n.get("text") == "Wait"), None)
+        if w is None: return ns
+        toca(w); time.sleep(8)
     return []
 def dice(n): return " ".join(filter(None, [n.get("text", ""), n.get("content-desc", ""), n.get("hint", "")]))
 def textos(): return " / ".join(dict.fromkeys(dice(n) for n in nodos() if dice(n)))
@@ -32,6 +36,14 @@ def busca(rx, clase=None, espera=20):
             if re.search(rx, dice(n), re.I) and (clase is None or n["class"].endswith(clase)): return n
         if time.time() > fin: return None
         time.sleep(1)
+def quieto(rx, clase=None, espera=12):
+    a = None
+    for _ in range(6):
+        b = busca(rx, clase, espera)
+        if b is None: return None
+        if a and a["bounds"] == b["bounds"]: return b
+        a = b; time.sleep(0.7)
+    return a
 def campos(): return [n for n in nodos() if n["class"].endswith("EditText")]
 def escribe(n, t): toca(n); adb("shell", "input", "text", t); time.sleep(1)
 def frente():
@@ -52,21 +64,21 @@ try:
     cosas = [("Harina", "150.50", "tecla"), ("Azucar", "20.25", "boton"), ("Sal", "9.75", "tecla"), ("Leche", "30", "boton")]
     for i, (que, cuanto, como) in enumerate(cosas):
         antes = proceso()
-        ag = busca(r"Agregar gasto"); toca(ag); c = campos(); escribe(c[0], que)
+        toca(quieto(r"^\+ Agregar gasto")); c = campos(); escribe(c[0], que)
         monto = next((n for n in campos() if re.search(r"0\.00", dice(n))), None) or campos()[1]
         escribe(monto, cuanto); foto(f"4-formulario-{i}")
         if como == "tecla": adb("shell", "input", "keyevent", "66")
         else:
             adb("shell", "input", "keyevent", "111"); time.sleep(1.5)
-            g = busca(r"^Agregar gasto$", "Button", 6)
-            if g is None: adb("shell", "input", "swipe", "500", "1200", "500", "600"); g = busca(r"^Agregar gasto$", "Button", 6)
+            g = quieto(r"^Agregar gasto$", "Button", 6)
+            if g is None: adb("shell", "input", "swipe", "500", "1200", "500", "600"); g = quieto(r"^Agregar gasto$", "Button", 6)
             toca(g)
         time.sleep(5)
         # La foto y el proceso ANTES de leer la pantalla: leerla es cosa de la prueba, no de una persona.
         foto(f"5-guardado-{i}"); vivo = proceso() == antes and dentro()
         mira(vivo, f"guardar «{que}» con {como}: la app sigue abierta", f"{antes}->{proceso()} {frente()}")
         if not vivo: abre()
-        t = textos(); mira(que in t, f"  y «{que}» se ve", t[:300])
+        t = textos(); mira(que in t and "+ Agregar gasto" in t, f"  y «{que}» quedo en la lista", t[:400])
         mira(proceso() != "" , "  y sigue viva despues de leer la pantalla")
         if not dentro(): abre()
     adb("shell", "am", "force-stop", PKG); time.sleep(2); abre(); busca(r"Harina", espera=20); t = textos()
